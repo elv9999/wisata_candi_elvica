@@ -2,17 +2,28 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:wisata_candi/models/candi.dart';
 
-class DetailScreen extends StatelessWidget {
+class DetailScreen extends StatefulWidget {
   final Candi candi;
 
   const new({super.key, required this.candi});
+
+  @override
+  State<DetailScreen> createState() => _DetailScreenState();
+}
+
+class _DetailScreenState extends State<DetailScreen> {
+  bool isFavorite = false;
+  bool isSignedIn = false;
+
+  @override
+  void initState() {}
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       body: SingleChildScrollView(
         child: Hero(
-          tag: 'candi -${candi.name.replaceAll(" ", "-")}',
+          tag: 'candi-${widget.candi.name.replaceAll(' ', '-')}',
           child: Column(
             children: [
               //Detail Header
@@ -27,7 +38,7 @@ class DetailScreen extends StatelessWidget {
                     child: ClipRRect(
                       borderRadius: BorderRadius.circular(8.0),
                       child: Image.asset(
-                        candi.imageAsset,
+                        widget.candi.imageAsset,
                         width: double.infinity,
                         height: 300,
                         fit: BoxFit.cover,
@@ -66,7 +77,7 @@ class DetailScreen extends StatelessWidget {
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         Text(
-                          candi.name,
+                          widget.candi.name,
                           style: TextStyle(
                             fontSize: 24,
                             fontWeight: FontWeight.bold,
@@ -94,7 +105,7 @@ class DetailScreen extends StatelessWidget {
                             style: TextStyle(fontWeight: FontWeight.bold),
                           ),
                         ),
-                        Text(candi.location),
+                        Text(widget.candi.location),
                       ],
                     ),
                     Row(
@@ -108,7 +119,7 @@ class DetailScreen extends StatelessWidget {
                             style: TextStyle(fontWeight: FontWeight.bold),
                           ),
                         ),
-                        Text(candi.built),
+                        Text(widget.candi.built),
                       ],
                     ),
                     Row(
@@ -122,7 +133,7 @@ class DetailScreen extends StatelessWidget {
                             style: TextStyle(fontWeight: FontWeight.bold),
                           ),
                         ),
-                        Text(candi.type),
+                        Text(widget.candi.type),
                       ],
                     ),
                     SizedBox(height: 16.0),
@@ -137,7 +148,10 @@ class DetailScreen extends StatelessWidget {
                       ),
                     ),
                     SizedBox(height: 16.0),
-                    Text(candi.description, textAlign: TextAlign.justify),
+                    Text(
+                      widget.candi.description,
+                      textAlign: TextAlign.justify,
+                    ),
                   ],
                 ),
               ),
@@ -161,7 +175,7 @@ class DetailScreen extends StatelessWidget {
                       height: 100,
                       child: ListView.builder(
                         scrollDirection: Axis.horizontal,
-                        itemCount: candi.imageUrls.length,
+                        itemCount: widget.candi.imageUrls.length,
                         itemBuilder: (context, index) {
                           return Padding(
                             padding: EdgeInsets.only(right: 8.0),
@@ -178,7 +192,7 @@ class DetailScreen extends StatelessWidget {
                                 child: ClipRRect(
                                   borderRadius: BorderRadius.circular(8.0),
                                   child: CachedNetworkImage(
-                                    imageUrl: candi.imageUrls[index],
+                                    imageUrl: widget.candi.imageUrls[index],
                                     width: 150,
                                     height: 150,
                                     fit: BoxFit.cover,

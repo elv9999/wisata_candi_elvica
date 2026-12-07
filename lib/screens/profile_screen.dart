@@ -10,22 +10,26 @@ class ProfileScreen extends StatefulWidget {
 class _ProfileScreenState extends State<ProfileScreen> {
   // TODO 1 : Deklarasi Varibel yang dibutuhkan
   bool isSignedIn = false;
-  String fullName = 'Nur Rachmat';
-  String userName = 'nurrachmat';
+  String fullName = 'Elvica Constanza Supandi';
+  String userName = 'Elvica';
   int favoriteCandiCount = 0;
 
   //TODO 5: implementasi fungsi signIn
   void signIn() {
-    setState(() {
-      isSignedIn = !isSignedIn;
-    });
+    // setState(() {
+    //   isSignedIn = !isSignedIn;
+    // });
+
+    Navigator.pushNamed(context, "/signin");
   }
 
   //TODO 6: implementasi fungsi signOut
   void signOut() {
-    setState(() {
-      isSignedIn = !isSignedIn;
-    });
+    // setState(() {
+    //   isSignedIn = !isSignedIn;
+    // });
+
+    Navigator.pushNamed(context, "/signup");
   }
 
   @override
