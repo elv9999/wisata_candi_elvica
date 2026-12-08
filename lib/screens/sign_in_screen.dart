@@ -1,132 +1,159 @@
-import 'package:flutter/cupertino.dart';
-import 'package:flutter/gestures.dart';
+import 'package:encrypt/encrypt.dart' as encrypt;
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class SignInScreen extends StatefulWidget {
-  const new({super.key});
+  const SignInScreen({super.key});
 
   @override
   State<SignInScreen> createState() => _SignInScreenState();
 }
 
 class _SignInScreenState extends State<SignInScreen> {
-  //TODO 1: Inisiasi State
   final TextEditingController _usernameController = TextEditingController();
   final TextEditingController _passwordController = TextEditingController();
 
-  String _errorText = "";
-  bool _obscurePassword = true;
+  String _errorText = '';
   bool _isSignedIn = false;
+  bool _obscurePassword = true;
 
-  //TODO 2: Buat Method _signIn
+  @override
+  void dispose() {
+    _usernameController.dispose();
+    _passwordController.dispose();
+    super.dispose();
+  }
+
+  // Mengambil data dari SharedPreferences lalu mendekripsinya
+  Future<Map<String, String>> _retrieveAndDecryptDataFromPrefs(
+    SharedPreferences prefs,
+  ) async {
+    final encryptedUsername = prefs.getString('username') ?? '';
+    final encryptedPassword = prefs.getString('password') ?? '';
+    final keyString = prefs.getString('key') ?? '';
+    final ivString = prefs.getString('iv') ?? '';
+
+    // Belum ada data tersimpan (belum sign up atau sudah sign out)
+    if (encryptedUsername.isEmpty ||
+        encryptedPassword.isEmpty ||
+        keyString.isEmpty ||
+        ivString.isEmpty) {
+      return {};
+    }
+
+    final encrypt.Key key = encrypt.Key.fromBase64(keyString);
+    final encrypt.IV iv = encrypt.IV.fromBase64(ivString);
+
+    final encrypter = encrypt.Encrypter(encrypt.AES(key));
+    final decryptedUsername = encrypter.decrypt64(encryptedUsername, iv: iv);
+    final decryptedPassword = encrypter.decrypt64(encryptedPassword, iv: iv);
+
+    // Mengembalikan data terdekripsi
+    return {'username': decryptedUsername, 'password': decryptedPassword};
+  }
 
   void _signIn() async {
-    final SharedPreferences prefs = await SharedPreferences.getInstance();
-    final String savedUsername = prefs.getString("username") ?? "";
-    final String savedPassword = prefs.getString("password") ?? "";
-    final String enteredUsername = _usernameController.text.trim();
-    final String enteredPassword = _passwordController.text.trim();
+    try {
+      final Future<SharedPreferences> prefsFuture =
+          SharedPreferences.getInstance();
 
-    if (!mounted) return;
+      final String username = _usernameController.text;
+      final String password = _passwordController.text;
+      debugPrint('Sign in attempt');
 
-    setState(() {
-      // Memeriksa input yang kosong.
-      if (enteredUsername.isEmpty || enteredPassword.isEmpty) {
-        _errorText = "Username dan password wajib diisi!";
-        _isSignedIn = false;
-      }
-      // Memeriksa apakah akun sudah tersimpan.
-      else if (savedUsername.isEmpty || savedPassword.isEmpty) {
-        _errorText = "Akun belum terdaftar. Silakan daftar terlebih dahulu!";
-        _isSignedIn = false;
-      }
-      // Sign in berhasil jika username dan password sesuai.
-      else if (enteredUsername == savedUsername &&
-          enteredPassword == savedPassword) {
-        _errorText = "";
-        _isSignedIn = true;
-      }
-      // Sign in gagal jika data tidak sesuai.
-      else {
-        _errorText = "Username atau password salah!";
-        _isSignedIn = false;
-      }
-    });
+      if (username.isNotEmpty && password.isNotEmpty) {
+        final SharedPreferences prefs = await prefsFuture;
+        final data = await _retrieveAndDecryptDataFromPrefs(prefs);
+        if (data.isNotEmpty) {
+          final decryptedUsername = data['username'];
+          final decryptedPassword = data['password'];
 
-    if (_isSignedIn) {
-      Navigator.pushReplacementNamed(context, '/homescreen');
+          if (username == decryptedUsername && password == decryptedPassword) {
+            setState(() {
+              _errorText = '';
+              _isSignedIn = true;
+            });
+            await prefs.setBool('isSignedIn', true);
+            if (!mounted) return;
+            // Hapus semua halaman dalam tumpukan navigasi, lalu buka layar utama
+            final navigator = Navigator.of(context);
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              navigator.popUntil((route) => route.isFirst);
+              navigator.pushReplacementNamed('/');
+            });
+            debugPrint('Sign in succeeded');
+          } else {
+            debugPrint('Username or password is incorrect');
+            setState(() {
+              _errorText = 'Nama pengguna atau kata sandi salah';
+            });
+          }
+        } else {
+          debugPrint('No stored credentials found');
+          setState(() {
+            _errorText = 'Belum ada akun. Silakan Sign Up terlebih dahulu';
+          });
+        }
+      } else {
+        debugPrint('Username and password cannot be empty');
+        setState(() {
+          _errorText = 'Nama pengguna dan kata sandi tidak boleh kosong';
+        });
+      }
+    } catch (e) {
+      debugPrint('An error occurred: $e');
     }
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text("Sign In")),
-      body: Center(
-        child: SingleChildScrollView(
-          child: Padding(
-            padding: EdgeInsets.all(16.0),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                SizedBox(height: 16.0),
-                TextFormField(
-                  controller: _usernameController,
-                  decoration: const InputDecoration(
-                    labelText: 'Username',
-                    border: OutlineInputBorder(),
-                  ),
-                ),
-                SizedBox(height: 16.0),
-                TextFormField(
-                  controller: _passwordController,
-                  decoration: InputDecoration(
-                    labelText: 'Password',
-                    errorText: _errorText.isNotEmpty ? _errorText : null,
-                    border: OutlineInputBorder(),
-                    suffixIcon: IconButton(
-                      onPressed: () {
-                        setState(() {
-                          _obscurePassword = !_obscurePassword;
-                        });
-                      },
-                      icon: Icon(
-                        _obscurePassword
-                            ? Icons.visibility
-                            : Icons.visibility_off,
-                      ),
-                    ),
-                  ),
-                  obscureText: _obscurePassword,
-                ),
-                SizedBox(height: 16.0),
-                ElevatedButton(onPressed: _signIn, child: Text('Sign In')),
-                SizedBox(height: 15),
-                RichText(
-                  text: TextSpan(
-                    text: "Belum punya akun? ",
-                    style: TextStyle(fontSize: 16, color: Colors.black),
-                    children: <TextSpan>[
-                      TextSpan(
-                        text: "Daftar disini",
-                        style: TextStyle(
-                          fontSize: 16,
-                          color: Colors.purple,
-                          decoration: TextDecoration.underline,
-                        ),
-                        recognizer: TapGestureRecognizer()
-                          ..onTap = () {
-                            Navigator.pushNamed(context, "/signup");
-                          },
-                      ),
-                    ],
-                  ),
-                ),
-              ],
+      appBar: AppBar(title: const Text('Sign In')),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          children: [
+            TextFormField(
+              controller: _usernameController,
+              decoration: const InputDecoration(
+                labelText: 'Nama Pengguna',
+                border: OutlineInputBorder(),
+              ),
             ),
-          ),
+            const SizedBox(height: 20),
+            TextFormField(
+              controller: _passwordController,
+              obscureText: _obscurePassword,
+              decoration: InputDecoration(
+                labelText: 'Kata Sandi',
+                errorText: _errorText.isEmpty ? null : _errorText,
+                border: const OutlineInputBorder(),
+                suffixIcon: IconButton(
+                  onPressed: () {
+                    setState(() {
+                      _obscurePassword = !_obscurePassword;
+                    });
+                  },
+                  icon: Icon(
+                    _obscurePassword ? Icons.visibility_off : Icons.visibility,
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: 20),
+            SizedBox(
+              width: double.infinity,
+              child: ElevatedButton(
+                onPressed: _isSignedIn ? null : _signIn,
+                child: const Text('Sign In'),
+              ),
+            ),
+            const SizedBox(height: 10),
+            TextButton(
+              onPressed: () => Navigator.pushNamed(context, '/signup'),
+              child: const Text('Belum punya akun? Sign Up'),
+            ),
+          ],
         ),
       ),
     );
